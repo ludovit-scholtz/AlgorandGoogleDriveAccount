@@ -342,10 +342,13 @@ deployment manifests:
   neither, since none of its paths are regexes.
 - `k8s/main/deployment-oidc.yaml` — two Ingress objects for `biatec-oidc-app-deployment`/`biatec-oidc-service`:
   - `biatec-oidc-ingress` — claims only the OIDC-specific literal paths on the shared `google.biatec.io` host
-    (`/.well-known`, `/authorize`, `/token`, `/userinfo`, `/introspect`, `/verify`, `/connect/endsession`,
+    (`/authorize`, `/token`, `/userinfo`, `/introspect`, `/verify`, `/connect/endsession`,
     `/logout`, `/select-provider`, `/oidc/signin-google`, `/oidc/signin-microsoft`), no rewrite. nginx-ingress
     matches literal/prefix locations ahead of `biatec-mcp-ingress`'s regex catch-all regardless of object order, so
     this reliably carves out just those paths without touching anything else on that host.
+  - `biatec-oidc-wellknown-ingress` — `/.well-known` on `google.biatec.io` only (`/\.well-known`, `pathType: ImplementationSpecific`,
+    `use-regex: "true"`, no rewrite): a `.` path is rejected by the admission webhook under `Prefix`, and `use-regex` can't go on
+    `biatec-oidc-ingress` is left untouched (the webhook checks the annotation per Ingress object).
   - `biatec-oidc-domain-ingress` — the whole `oidc.biatec.io` host, full catch-all (`/(.*)`, `rewrite-target: /$1`,
     same idiom as `biatec-mcp-ingress`) straight to `biatec-oidc-service`, with its own TLS entry/secret
     (`tls-oidc.biatec.io`). Kept as a separate Ingress object rather than an extra host block on
