@@ -118,13 +118,6 @@ spec:
     - host: google.biatec.io
       http:
         paths:
-          - path: /.well-known
-            pathType: Prefix
-            backend:
-              service:
-                name: biatec-oidc-service
-                port:
-                  number: 5443
           - path: /authorize
             pathType: Prefix
             backend:
@@ -190,6 +183,40 @@ spec:
                   number: 5443
           - path: /oidc/signin-microsoft
             pathType: Exact
+            backend:
+              service:
+                name: biatec-oidc-service
+                port:
+                  number: 5443
+
+---
+# /.well-known on google.biatec.io, in its own Ingress. ingress-nginx's admission webhook rejects
+# `path /.well-known cannot be used with pathType Prefix` (the "." makes it a regex path), so it has to be
+# pathType: ImplementationSpecific with use-regex. That annotation applies to every path of an Ingress object
+# and turns Exact paths into regex prefix matches, so it can't live on biatec-oidc-ingress above. No
+# rewrite-target here: the path is forwarded unchanged, and the regex location `/\.well-known` is longer than the
+# MCP catch-all `/(.*)`, so ingress-nginx orders it first.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: biatec-oidc-wellknown-ingress
+  namespace: biatec
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+    cert-manager.io/cluster-issuer: letsencrypt
+    nginx.ingress.kubernetes.io/use-regex: "true"
+spec:
+  ingressClassName: "nginx"
+  tls:
+    - hosts:
+        - google.biatec.io
+      secretName: tls-google.biatec.io
+  rules:
+    - host: google.biatec.io
+      http:
+        paths:
+          - path: /\.well-known
+            pathType: ImplementationSpecific
             backend:
               service:
                 name: biatec-oidc-service
