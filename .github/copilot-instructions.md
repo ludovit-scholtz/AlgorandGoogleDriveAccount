@@ -348,7 +348,7 @@ deployment manifests:
     this reliably carves out just those paths without touching anything else on that host.
   - `biatec-oidc-wellknown-ingress` — `/.well-known` on `google.biatec.io` only (`/\.well-known`, `pathType: ImplementationSpecific`,
     `use-regex: "true"`, no rewrite): a `.` path is rejected by the admission webhook under `Prefix`, and `use-regex` can't go on
-    `biatec-oidc-ingress` because it would turn that Ingress's `Exact` paths into prefix matches.
+    `biatec-oidc-ingress` is left untouched (the webhook checks the annotation per Ingress object).
   - `biatec-oidc-domain-ingress` — the whole `oidc.biatec.io` host, full catch-all (`/(.*)`, `rewrite-target: /$1`,
     same idiom as `biatec-mcp-ingress`) straight to `biatec-oidc-service`, with its own TLS entry/secret
     (`tls-oidc.biatec.io`). Kept as a separate Ingress object rather than an extra host block on
